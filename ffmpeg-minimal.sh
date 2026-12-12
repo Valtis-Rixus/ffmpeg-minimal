@@ -52,7 +52,7 @@ case $lang in
 		#generation_choice
 		generation_choice="Choix de la sortie générée"
 		#preset_264
-		preset_264="H.264 + AC3 + MKV (Compatibilité maximale)"
+		preset_264="H.264 + AAC + MKV (Compatibilité maximale)"
 		#preset_av1
 		preset_av1="AV1 + Opus + MKV (Qualité moderne, compression optimale)"
 		#full_copy
@@ -67,7 +67,7 @@ case $lang in
 		codec_265="H.265 / HEVC - Plus efficace mais plus lent, Lourd, jusqu'à 50% de compression en plus"
 		#codec_av1
 		codec_av1="AV1 / libsvtav1 - Moderne, Gratuit et Open Source, Très bonne compression, Lent"
-		#codec_choice_txt
+		#codec_choice_tx
 		codec_choice_txt="Choisir le codec : "
 		#codec_264_txt
 		codec_264_txt="Codec vidéo choisi : H.264"
@@ -101,6 +101,8 @@ case $lang in
 		ultimate_option="Solution ultime OPUS : encode l'audio FR, copie les autres"
 		#audio_codec_choice
 		audio_codec_choice="Choisir le codec audio : "
+		#exit
+		exit="Appuyer sur entrée pour quitter"
 		#quality_choice
 		quality_choice="Sélection de la qualité d encodage :"
 		#low_explained
@@ -113,6 +115,8 @@ case $lang in
 		high_explained="high - Qualité élevée"
 		#ultra_explained
 		ultra_explained="ultra - Qualité maximale"
+		#ac3_limit
+		ac3_limit="Le codec ac3 ne prend pas en charge le dolby 7.1. Utiliser Opus ou AAC."
 		#encoding
 		encoding="Encodage en cours..."
 		#duration_fail
@@ -125,6 +129,8 @@ case $lang in
 		size="Taille estimée :"
 		#time
 		time="Temps :"
+		#resolution_txt
+		resolution_txt="Résolution retenue :"
 		#encoding_video
 		encoding_video="Encodage des flux video"
 		#encoding_audio
@@ -170,7 +176,7 @@ case $lang in
 		#generation_choice
 		generation_choice="Choose the output option"
 		#preset_264
-		preset_264="H.264 + AC3 + MKV (Best Compatibility)"
+		preset_264="H.264 + AAC + MKV (Best Compatibility)"
 		#preset_av1
 		preset_av1="AV1 + Opus + MKV (Modern quality, Best compression)"
 		#full_copy
@@ -220,6 +226,8 @@ case $lang in
 		ultimate_option="Ultimate option Opus : encode EN audio, copy the others)"
 		#audio_codec_choice
 		audio_codec_choice="Choose the audio codec : "
+		#exit
+		exit="Press Enter to quit"
 		#low_explained
 		low_explained="low - Strong compression, average quality"
 		#quality_choice
@@ -232,6 +240,8 @@ case $lang in
 		high_explained="high - Fancy frames"
 		#ultra_explained
 		ultra_explained="ultra - Best quality"
+		#ac3_limit
+		ac3_limit="The ac3 codec doesn't support dolby 7.1 audio. Use Opus or AAC instead."
 		#encoding
 		encoding="Encoding in progress..."
 		#duration_fail
@@ -239,11 +249,13 @@ case $lang in
 		#langue
 		langue=eng
 		#remaining
-		remaining="Temps restant estimé :"
+		remaining="Estimated remaining time :"
 		#size
 		size="Estimated size :"
 		#time
 		time="Time :"
+		#resolution_txt
+		resolution_txt="Adopted Resolution :"
 		#encoding_video
 		encoding_video="Encoding video files"
 		#encoding_audio
@@ -560,20 +572,20 @@ esac
 		
 		output=""
 
-			argument="-map 0:v"
-
+		argument="-map 0:v"
+		
 			preset_choice=$(printf "%s\n%s\n%s" \
 			"$preset_264" \
 			"$preset_av1" \
 			"$custom_mod_txt" \
-			| fzf --prompt="$preset_choice_txt")
-
+			| fzf --prompt="$preset_choice_txt")		
+			
 			case "$preset_choice" in
 			"$preset_264")
 				codec="libx264"
 				echo "$codec_264_txt"
-				audio_codec="ac3"
-				echo ""$chosen_audio_codec" AC3"
+				audio_codec="aac"
+				echo ""$chosen_audio_codec" AAC"
 				extension="mkv"
 				echo "$container_mkv"
 					
@@ -710,13 +722,34 @@ esac
 							
 						case "$audio_codec" in
 							"aac")
-								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 96"
+															
+								if [[ $channels == 2 || $channels == 1 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 96k -ac:a:$a 2"
+									
+								elif [[ $channels == 6 ]]; then
+									
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 224k -ac:a:$a 6"
+									
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 192k -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 256k -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 320k -ac:a:$a 8"
+								
+								fi
 							;;
 							"libopus")
 							
 								if [[ $channels == 2 || $channels == 1 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 96k -vbr on -compression_level 10 -ac:a:$a 2"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 64k -vbr on -compression_level 10 -ac:a:$a 2"
 									
 								elif [[ $channels == 6 ]]; then
 									
@@ -725,11 +758,43 @@ esac
 								elif [[ $channels == 5 ]]; then
 								
 									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 128k -vbr on -compression_level 10 -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 192k -vbr on -compression_level 10 -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 192k -vbr on -compression_level 10 -ac:a:$a 8"
 								
 								fi
 							;;
 							"ac3")
-								audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 384k"
+							
+								if [[ $channels == 2 || $channels == 1 ]]; then
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 128k"
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 256k"
+								elif [[ $channels == 6 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 384k"
+								elif [[ $channels == 7 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+								
+								elif [[ $channels == 8 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+									
+								fi
+									
 							;;
 							"none")
 								audio_opts="-c:a:$a copy"
@@ -760,13 +825,35 @@ esac
 							
 						case "$audio_codec" in
 							"aac")
-								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 128"
+							
+							if [[ $channels == 2 || $channels == 1 ]]; then
+								
+								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 128k -ac:a:$a 2"
+									
+							elif [[ $channels == 6 ]]; then
+									
+								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 320k -ac:a:$a 6"
+									
+							elif [[ $channels == 5 ]]; then
+								
+								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 256k -ac:a:$a 5"
+									
+							elif [[ $channels == 7 ]]; then
+								
+								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 384k -ac:a:$a 7"
+							
+							elif [[ $channels == 8 ]]; then
+								
+								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 448k -ac:a:$a 8"
+								
+							fi
+							
 							;;
 							"libopus")
 							
 								if [[ $channels == 2 || $channels == 1 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 128k -vbr on -compression_level 10 -ac:a:$a 2"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 96k -vbr on -compression_level 10 -ac:a:$a 2"
 									
 								elif [[ $channels == 6 ]]; then
 									
@@ -774,13 +861,43 @@ esac
 									
 								elif [[ $channels == 5 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 192k -vbr on -compression_level 10 -ac:a:$a 5"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 160k -vbr on -compression_level 10 -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 256k -vbr on -compression_level 10 -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 256k -vbr on -compression_level 10 -ac:a:$a 8"
 								
 								fi
 							;;
 							"ac3")
-								#audio_opts='-c:a ac3 -b:a 448k'
-								audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 448k"
+							
+								if [[ $channels == 2 || $channels == 1 ]]; then
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 192k"
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 384k"
+								elif [[ $channels == 6 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 448k"
+								elif [[ $channels == 7 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+								
+								elif [[ $channels == 8 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+									
+								fi
 							;;
 							"none")
 								audio_opts="-c:a:$a copy"
@@ -809,13 +926,34 @@ esac
 							
 						case "$audio_codec" in
 							"aac")
-								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 160"
+							
+							if [[ $channels == 2 || $channels == 1 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 192k -ac:a:$a 2"
+									
+								elif [[ $channels == 6 ]]; then
+									
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 448k -ac:a:$a 6"
+									
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 320k -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 448k -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 576k -ac:a:$a 8"
+								
+								fi
 							;;
 							"libopus")
 							
 								if [[ $channels == 2 || $channels == 1 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 192k -vbr on -compression_level 10 -ac:a:$a 2"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 128k -vbr on -compression_level 10 -ac:a:$a 2"
 									
 								elif [[ $channels == 6 ]]; then
 									
@@ -823,15 +961,46 @@ esac
 									
 								elif [[ $channels == 5 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 256k -vbr on -compression_level 10 -ac:a:$a 5"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 192k -vbr on -compression_level 10 -ac:a:$a 5"
+								
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 320k -vbr on -compression_level 10 -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 320k -vbr on -compression_level 10 -ac:a:$a 8"
 								
 								fi
 							;;
 							"ac3")
-								audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 512k"
+							
+								if [[ $channels == 2 || $channels == 1 ]]; then
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 256k"
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 448k"
+								elif [[ $channels == 6 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 512k"
+								elif [[ $channels == 7 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+								
+								elif [[ $channels == 8 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+									
+								fi
 							;;
 							"none")
-								audio_opts="-c:a:$ copy"
+								audio_opts="-c:a:$a copy"
 							;;
 						esac
 					;;
@@ -858,26 +1027,78 @@ esac
 							
 						case "$audio_codec" in
 							"aac")
-								audio_opts="$audio_opts -c:a:$a aac -b:a:$a 192"
+								
+							if [[ $channels == 2 || $channels == 1 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 256k -ac:a:$a 2"
+									
+								elif [[ $channels == 6 ]]; then
+									
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 640k -ac:a:$a 6"
+									
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 448k -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 512k -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a aac -b:a:$a 640k -ac:a:$a 8"
+								
+								fi
 							;;
 							"libopus")
 							
 								if [[ $channels == 2 || $channels == 1 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 256k -vbr on -compression_level 10 -ac:a:$a 2"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 160k -vbr on -compression_level 10 -ac:a:$a 2"
 									
 								elif [[ $channels == 6 ]]; then
 									
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 512k -vbr on -compression_level 10 -ac:a:$a 6"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 320k -vbr on -compression_level 10 -ac:a:$a 6"
 									
 								elif [[ $channels == 5 ]]; then
 								
-									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 512k -vbr on -compression_level 10 -ac:a:$a 5"
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 256k -vbr on -compression_level 10 -ac:a:$a 5"
+									
+								elif [[ $channels == 7 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 384k -vbr on -compression_level 10 -ac:a:$a 7"
+								
+								elif [[ $channels == 8 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a libopus -b:a:$a 448k -vbr on -compression_level 10 -ac:a:$a 8"
 								
 								fi
 							;;
 							"ac3")
-								audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 640k"
+							
+								if [[ $channels == 2 || $channels == 1 ]]; then
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 384k"
+								elif [[ $channels == 5 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 576k"
+								elif [[ $channels == 6 ]]; then
+								
+									audio_opts="$audio_opts -c:a:$a ac3 -b:a:$a 640k"
+								elif [[ $channels == 7 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+								
+								elif [[ $channels == 8 ]]; then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+									
+								fi
 							;;
 							"none")
 								audio_opts="-c:a:$a copy"
@@ -902,7 +1123,7 @@ esac
 		start_time=$(date +%s)
 		
 		echo
-		echo "ffmpeg -y -i \"$input\" $argument $video_opts $audio_opts -c:s copy \"$output\""
+		echo "ffmpeg -y -i \"$input\" $argument $video_opts $audio_opts -af aresample=async=1 -c:s copy \"$output\""
 		echo
 		echo "$encoding"
 		echo
@@ -983,6 +1204,10 @@ esac
 			rm -f "$progress_fifo"
 			
 			echo
+			echo
+			echo
+			echo
+			echo
 
 		;;
 
@@ -1044,11 +1269,14 @@ esac
 
 		min_st=${s[0]}
 
-		for o in "${s[0]}"; do
+		for o in "${s[@]}"; do
 
 			(( o < min_st )) && min_st=$o
 			
 		done
+		
+		custom_mode=false
+		concatenate_copy=false
 		
 		preset_choice=$(printf "%s\n%s\n%s\n%s\n%s" \
 			"$preset_264" \
@@ -1061,9 +1289,9 @@ esac
 			"$preset_264")
 				codec="libx264"
 				echo "$codec_264_txt"
-				audio_codec="ac3"
-				audio_ext="ac3"
-				echo "$no_audio_code"
+				audio_codec="aac"
+				audio_ext="aac"
+				echo ""$chosen_audio_codec" AAC"
 				extension="mkv"
 				echo "$container_mkv"
 					
@@ -1114,8 +1342,10 @@ esac
 				
 				;;
 			esac
-			
-			if [ "$custom_mode" = true ]; then
+
+		
+		
+		if [ "$custom_mode" = true ]; then
 
 				codec_choice=$(printf "%s\n%s\n%s" \
 				"$codec_264" \
@@ -1157,14 +1387,14 @@ esac
 				
 				output="$dest_dir/${iso_name}.${extension}"
 				output_temp+=("$dest_dir/${iso_name}_${j}.${extension}")
-
+				
 					audio_choice=$(printf "%s\n%s\n%s\n%s" \
 					"$aac_explained" \
 					"AC3 - Dolby Digital" \
 					"$opus_explained" \
 					"$no_audio_code" \
 					| fzf --prompt="$audio_codec_choice")
-
+				
 				case "$audio_choice" in
 					"$aac_explained")
 						audio_codec="aac"
@@ -1190,11 +1420,49 @@ esac
 					;;
 
 				esac
-
+				
 			fi
-			
-			output="$dest_dir/${iso_name}.${extension}"
 
+			output="$dest_dir/${iso_name}.${extension}"
+			
+			l=0
+			channels=()
+		
+			while (( l < min_audio )); do
+		
+				channels[$l]=0
+			
+				j=0
+		
+				while (( j < i )); do
+		
+					channels_temp=$(ffprobe -v error -select_streams a:$l -show_entries stream=channels -of default=noprint_wrappers=1:nokey=1 "${input[$j]}")
+				
+					if (( channels_temp > channels[$l] )); then
+				
+						channels[$l]=$channels_temp
+					
+					fi
+				
+					(( j++ ))
+				
+				done
+			
+				(( l++ ))
+			done
+			
+			channels_max=0
+			
+			for t in "${channels[@]}"; do
+			
+				if (( t > channels_max )); then
+				
+					channels_max=$t
+					
+				fi
+				
+			done
+	
 			if [ "$concatenate_copy" != true ]; then
 			
 			quality=$(printf "%s\n%s\n%s\n%s" \
@@ -1205,14 +1473,13 @@ esac
 				| fzf --prompt="$quality_choice")
 			
 			audio_opts=""
-			layout=$(ffprobe -v error -select_streams a:$a -show_entries stream=channel_layout -of csv=p=0 "${input[j]}" 2>/dev/null)
-			
+					
 			case "$quality" in
 
 				"$low_explained")
-					if [[ "$a" == 0 ]]; then echo "$chosen_quality Low"
-					fi
 					
+					echo "$chosen_quality Low"
+										
 					case "$codec" in
 						"libx264")
 							crf=28
@@ -1231,14 +1498,86 @@ esac
 							
 					case "$audio_codec" in
 						"aac")
-							audio_opts="-c:a aac -b:a 96"
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a aac -b:a 96k"
+							
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a aac -b:a 192k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a aac -b:a 224k"
+								
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a aac -b:a 256k"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a aac -b:a 320k"
+								
+							fi
+								
+								
 						;;
 						"libopus")
-							audio_opts="-c:a libopus -b:a 96k -vbr on -compression_level 10"
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a libopus -b:a 64k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a libopus -b:a 128k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a libopus -b:a 160k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a libopus -b:a 192k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a libopus -b:a 192k -vbr on -compression_level 10"
+								
+							fi
 						;;
 							"ac3")
-							audio_opts="-c:a ac3 -b:a 384k"
+							
+								if (( channels_max == 2 )); then
+								
+									audio_opts="-c:a ac3 -b:a 128k"
+									
+								elif (( channels_max == 5 )); then
+								
+									audio_opts="-c:a ac3 -b:a 256k"
+									
+								elif (( channels_max == 6 )); then
+								
+									audio_opts="-c:a ac3 -b:a 384k"
+									
+								elif (( channels_max == 7 )); then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+								
+								elif (( channels_max == 8 )); then
+								
+									echo "$ac3_limit"
+									echo "$exit"
+									read -r
+									exit 0
+									
+								fi
 						;;
+						
 						"none")
 							audio_opts="-c:a copy"
 						;;
@@ -1248,9 +1587,8 @@ esac
 						
 				"$medium_explained")
 					
-					if [[ "$a" == 0 ]]; then echo "$chosen_quality Medium"
-					fi
-					
+					echo "$chosen_quality Medium"
+									
 					case "$codec" in
 						"libx264")
 							crf=23
@@ -1268,14 +1606,84 @@ esac
 							
 					case "$audio_codec" in
 						"aac")
-							audio_opts="-c:a aac -b:a 128"
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a aac -b:a 128k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a aac -b:a 256k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a aac -b:a 320k"
+								
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a aac -b:a 384k"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a aac -b:a 448k"
+								
+							fi
+							
 						;;
 						"libopus")
-							audio_opts="-c:a libopus -b:a 128k -vbr on -compression_level 10"
+						
+							if (( channels_max == 2 )); then
+								
+								audio_opts="-c:a libopus -b:a 96k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a libopus -b:a 160k -vbr on -compression_level 10"
+							elif (( channels_max == 6 )); then	
+							
+								audio_opts="-c:a libopus -b:a 192k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a libopus -b:a 256k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a libopus -b:a 256k -vbr on -compression_level 10"
+								
+							fi
 						;;
 						"ac3")
-								#audio_opts='-c:a ac3 -b:a 448k'
-							audio_opts="-c:a ac3 -b:a 448k"
+							
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a ac3 -b:a 192k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a ac3 -b:a 384k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a ac3 -b:a 448k"
+								
+							elif (( channels_max == 7 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+							
+							elif (( channels_max == 8 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+								
+							fi
+							
+								
 						;;
 						"none")
 							audio_opts="-c:a copy"
@@ -1284,9 +1692,8 @@ esac
 					;;
 				"$high_explained")
 				
-					if [[ "$a" == 0 ]]; then echo "$chosen_quality High"
-					fi
-					
+					echo "$chosen_quality High"
+										
 					case "$codec" in
 						"libx264")
 							crf=20
@@ -1304,14 +1711,88 @@ esac
 							
 					case "$audio_codec" in
 						"aac")
-							audio_opts="-c:a aac -b:a 160"
-						;;
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a aac -b:a 192k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a aac -b:a 384k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a aac -b:a 448k"
+								
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a aac -b:a 448k"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a aac -b:a 576k"
+								
+							fi
+								
+							;;
+							
 						"libopus")
-							audio_opts="-c:a libopus -b:a 160k -vbr on -compression_level 10"
-						;;
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a libopus -b:a 128k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a libopus -b:a 224k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a libopus -b:a 256k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a libopus -b:a 320k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a libopus -b:a 320k -vbr on -compression_level 10"
+								
+							fi
+							
+							;;
+							
 						"ac3")
-							audio_opts="-c:a ac3 -b:a 512k"
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a ac3 -b:a 256k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a ac3 -b:a 448k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a ac3 -b:a 576k"
+								
+							elif (( channels_max == 7 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+							
+							elif (( channels_max == 8 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+								
+							fi
 						;;
+						
 						"none")
 							audio_opts="-c:a copy"
 						;;
@@ -1319,9 +1800,9 @@ esac
 				;;
 						
 				"$ultra_explained")
-					if [[ "$a" == 0 ]]; then echo "$chosen_quality Ultra"
-					fi
 					
+					echo "$chosen_quality Ultra"
+										
 					case "$codec" in
 						"libx264")
 							crf=17
@@ -1339,13 +1820,82 @@ esac
 							
 					case "$audio_codec" in
 						"aac")
-							audio_opts="-c:a aac -b:a 192"
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a aac -b:a 256k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a aac -b:a 448k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a aac -b:a 640k"
+								
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a aac -b:a 640k"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a aac -b:a 768k"
+								
+							fi
 						;;
 						"libopus")
-							audio_opts="-c:a libopus -b:a 192k -vbr on -compression_level 10"
+						
+							if (( channels_max == 2 )); then
+								
+								audio_opts="-c:a libopus -b:a 160k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a libopus -b:a 256k -vbr on -compression_level 10"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a libopus -b:a 320k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 7 )); then
+							
+								audio_opts="-c:a libopus -b:a 384k -vbr on -compression_level 10"
+							
+							elif (( channels_max == 8 )); then
+							
+								audio_opts="-c:a libopus -b:a 448k -vbr on -compression_level 10"
+								
+							fi
+							
 						;;
 						"ac3")
-							audio_opts="-c:a ac3 -b:a 640k"
+						
+							if (( channels_max == 2 )); then
+							
+								audio_opts="-c:a ac3 -b:a 384k"
+								
+							elif (( channels_max == 5 )); then
+							
+								audio_opts="-c:a ac3 -b:a 576k"
+								
+							elif (( channels_max == 6 )); then
+							
+								audio_opts="-c:a ac3 -b:a 640k"
+								
+							elif (( channels_max == 7 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+							
+							elif (( channels_max == 8 )); then
+							
+								echo "$ac3_limit"
+								echo "$exit"
+								read -r
+								exit 0
+							fi
+							
 						;;
 						"none")
 							audio_opts="-c:a copy"
@@ -1359,7 +1909,7 @@ esac
 		output_audio=()
 		
 		rm -f liste.txt
-
+		
 		##############################
 		#   CONCAT VIDEO
 		##############################
@@ -1374,16 +1924,66 @@ esac
 		cmd_5="concat=n=$i:v=0:a=1"
 		cmd_6=""
 		cmd_7=""
-							
+		cmd_8=""
+		resolution=()
+		largeur=()
+		hauteur=()
+		j=0
+		temp=""
+		temp_1=""
+
+		while (( j < i )); do
+
+			temp=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=s=x:p=0 "${input[j]}")
+			temp_1=$(ffprobe -v error -select_streams v:0 -show_entries stream=sample_aspect_ratio -of default=noprint_wrappers=1:nokey=1 "${input[j]}")
+			sar_num=0
+			sar_den=0
+			if [[ -n "$temp" ]]; then
+				IFS='x' read -r "largeur[j]" "hauteur[j]" <<< "$temp"
+			else
+				resolution[j]=0
+			fi
+			if [[ -n "$temp_1" ]]; then
+				IFS=':' read -r "sar_num" "sar_den" <<< "$temp_1"
+				
+				largeur[j]=$(( largeur[j] * sar_num / sar_den ))
+			fi
+			resolution[j]=$(( largeur[j] * hauteur[j] ))
+			((  j++ ))
+		done
+
+		resolution_max=0
+		largeur_max=0
+		hauteur_max=0
+		j=0
+
+		while (( j < i )); do
+			if (( largeur[j] > largeur_max )); then
+				largeur_max=${largeur[j]}
+			fi
+			if (( hauteur[j] > hauteur_max )); then
+				hauteur_max=${hauteur[j]}
+			fi
+			if (( resolution[j] > resolution_max )); then
+				resolution_max=${resolution[j]}
+			fi
+			(( j++ ))
+		done
+		
+		echo "$resolution_txt $largeur_max x $hauteur_max"
+		
+		j=0
+				
 		while (( j < i )); do
 				
 			cmd_0+=" -i \"${input[j]}\""
-			cmd_1+="[$j:v]"
+			cmd_1+="[$j:v]scale=iw*sar:ih,setsar=1,scale=$largeur_max:$hauteur_max:force_original_aspect_ratio=decrease,pad=$largeur_max:$hauteur_max:-1:-1:color=black,fps=ntsc[v$j];"
+			cmd_8+="[v$j]"
 								
 			(( j++ ))
 		done
 		
-		cmd="$cmd_0 $cmd_1$cmd_2" 
+		cmd="$cmd_0 $cmd_1$cmd_8$cmd_2" 
 		
 		l=0
 		
@@ -1396,13 +1996,73 @@ esac
 			
 			while (( j < i )); do
 			
-				layout=$(ffprobe -v error -select_streams a:$l -show_entries stream=channel_layout -of default=noprint_wrappers=1:nokey=1 "${input[$j]}")
+				layout=$(ffprobe -v error -select_streams a:$l -show_entries stream=channels -of default=noprint_wrappers=1:nokey=1 "${input[$j]}")
 				
-				if [[ $layout == stereo ]]; then
+				if [[ -z "$layout" ]]; then
+				
+					layout=0
 					
-					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:sample_fmts=fltp[a${j}_${l}];"
-				else
-					cmd_3="[${j}:a:${l}]channelmap=channel_layout=5.1,aresample=matrix_encoding=dplii,aformat=sample_rates=48000:sample_fmts=fltp[a${j}_${l}];"
+				fi
+				
+				if (( layout == 2 &&  channels[$l] == 2 )); then
+					
+					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:channel_layouts=stereo:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 2 && channels[$l] == 5 )); then
+				
+					cmd_3="[${j}:a:${l}]surround=chl_out=4.1:fc_lev=0:lfe=1:focus=0.6,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 5 && channels[$l] == 5 )); then
+				
+					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:channel_layouts=4.1:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 2 && channels[$l] == 6 )); then
+				
+					cmd_3="[${j}:a:${l}]surround=chl_out=5.1:fc_out=0.8:lfe=1:focus=0.6,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+				
+				elif (( layout == 5 && channels[$l] == 6 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|4-5:channel_layout=5.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 6 && channels[$l] == 6 )); then
+				
+					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:channel_layouts=5.1:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 2 && channels[$l] == 7 )); then
+				
+					cmd_3="[${j}:a:${l}]surround=chl_out=6.1:fc_out=0.8:lfe_out=1:focus=0.6,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 5 && channels[$l] == 7 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|4-5|4-6:channel_layout=6.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 6 && channels[$l] == 7 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|4-5|5-6:channel_layout=6.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 7 && channels[$l] == 7 )); then
+				
+					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:channel_layouts=6.1:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 2 && channels[$l] == 8 )); then
+				
+					cmd_3="[${j}:a:${l}]surround=chl_out=7.1:fc_out=0.8:lfe_out=1:focus=0.6,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 5 && channels[$l] == 8 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|4-5|4-6|4-7:channel_layout=7.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 6 && channels[$l] == 8 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|5-5|4-6|5-7:channel_layout=7.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 7 && channels[$l] == 8 )); then
+				
+					cmd_3="[${j}:a:${l}]channelmap=map=0-0|1-1|2-2|3-3|4-4|4-5|5-6|6-7:channel_layout=7.1,aformat=sample_rates=48000:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
+					
+				elif (( layout == 8 && channels[$l] == 8 )); then
+				
+					cmd_3="[${j}:a:${l}]aformat=sample_rates=48000:channel_layouts=7.1:sample_fmts=fltp,aresample=async=1[a${j}_${l}];"
 				
 				fi
 				
@@ -1529,7 +2189,7 @@ esac
 		rm -f "$progress_fifo"
 
 		# --- Attente réelle de FFmpeg ---
-		#wait "$ff_pid"
+		wait "$ff_pid"
 		
 		echo
 		echo
@@ -1655,3 +2315,8 @@ notify() {
 }
 
 notify
+
+echo
+echo "$exit"
+read -r
+exit 0
