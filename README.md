@@ -10,7 +10,7 @@ Available in English and French.
 - **Interactive GUI:** Zero CLI flags needed, fully driven by a beautiful terminal interface via `fzf`.
 - **Multilingual:** Seamless support for French (`fr`) and English (`en`).
 - **Smart Encoders:** Optimized argument setups for **AV1 (libsvtav1)**, **H.264 (libx264)**, and **H.265 (libx265)**.
-- **Advanced Audio Handling:** Automated matrix downmixing (AC3/DTS → 5.1/Stereo) and multi-stream mapping.
+- **Advanced Audio Handling:** Automated matrix upmixing (AC3/DTS → 7.1) and multi-stream mapping.
 - **Universal Presets:** Includes "Max Compatibility" (H.264+AC3) and "Modern Efficiency" (AV1+Opus) presets.
 - **Rock-Stable Progress Bar:** Dynamic updates via a named pipe (`mkfifo`) that tracks real-time progress, accurate dynamic ETA, and calculated output file size without flooding your terminal history.
 - **Batch Processing:** Dedicated mode to format an entire directory of audio files in one shot.
