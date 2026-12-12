@@ -28,9 +28,10 @@ git clone https://github.com/Valtis-Rixus/ffmpeg-minimal.git
 cd ffmpeg-minimal
 makepkg -si
 ```
-### Manual Installation (Linux Universal)
 
-install the dependencies
+### Manual Installation (Debian)
+
+install the dependencies and then,
 
 ```bash
 git clone https://github.com/Valtis-Rixus/ffmpeg-minimal.git
@@ -89,3 +90,4 @@ License: MIT
 - Thanks to the Arch Linux community and advanced users who will help improve this encoder.
 - Thanks to the FFmpeg developers.
 - Thanks to the fzf developers for creating a powerful yet minimal cross‑platform tool that fits perfectly with the Arch philosophy.
+
