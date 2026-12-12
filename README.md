@@ -36,8 +36,8 @@ install the dependencies and then,
 ```bash
 git clone https://github.com/Valtis-Rixus/ffmpeg-minimal.git
 cd ffmpeg-minimal
-chmod +x ffmpeg-minimal
-sudo cp ffmpeg-minimal /usr/local/bin/
+chmod +x ffmpeg-minimal.sh
+sudo cp ffmpeg-minimal.sh /usr/local/bin/
 sudo mkdir -p /usr/local/share/applications
 sudo cp ffmpeg-minimal.desktop /usr/local/share/applications/
 ```
