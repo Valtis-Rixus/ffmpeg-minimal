@@ -66,7 +66,6 @@ This tool requires the following packages to be installed on your system:
 
 - `bash` (Version 4.0+)
 - `ffmpeg` (For decoding and encoding)
-- `mkvtoolnix-cli` (Required for perfect subtitle and stream concatenation via `mkvmerge`)
 - `fzf` (For the interactive command-line interface)
 - `awk` (Standard text processor for calculating progress parameters)
 
